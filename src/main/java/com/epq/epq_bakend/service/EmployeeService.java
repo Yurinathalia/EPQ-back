@@ -20,6 +20,10 @@ public class EmployeeService {
         return repository.findAll();
     }
 
+    public List<Employee> listarPorDependencia(Long dependencyId) {
+        return repository.findByDependencyId(dependencyId);
+    }
+
     public Employee guardar(Employee employee) {
         return repository.save(employee);
     }
@@ -98,6 +102,9 @@ public class EmployeeService {
 
         employee.setJobTitle(
                 employeeActualizado.getJobTitle());
+
+        employee.setDependencyId(
+                employeeActualizado.getDependencyId());
 
         employee.setPhotoUrl(
                 employeeActualizado.getPhotoUrl());

@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import com.epq.epq_bakend.entity.Dependency;
+import com.epq.epq_bakend.entity.DependencyParent;
 import com.epq.epq_bakend.service.DependencyService;
 
 import java.util.List;
@@ -24,7 +25,7 @@ public class DependencyController {
     public List<Dependency> findActive() { return dependencyService.findActive(); }
 
     @GetMapping("/roots")
-    public List<Dependency> findRoots() { return dependencyService.findRoots(); }
+    public List<DependencyParent> findRoots() { return dependencyService.findRoots(); }
 
     @GetMapping("/{parentId}/children")
     public List<Dependency> findChildren(@PathVariable Long parentId) {

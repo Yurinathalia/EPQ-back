@@ -57,6 +57,9 @@ public class Employee {
     @Column(name = "job_title")
     private String jobTitle;
 
+    @Column(name = "dependency_id")
+    private Long dependencyId;
+
     @Column(name = "photo_url", columnDefinition = "LONGTEXT")
     private String photoUrl;
 
@@ -201,6 +204,14 @@ public class Employee {
 
     public void setJobTitle(String jobTitle) {
         this.jobTitle = jobTitle;
+    }
+
+    public Long getDependencyId() {
+        return dependencyId;
+    }
+
+    public void setDependencyId(Long dependencyId) {
+        this.dependencyId = dependencyId;
     }
 
     public String getPhotoUrl() {
