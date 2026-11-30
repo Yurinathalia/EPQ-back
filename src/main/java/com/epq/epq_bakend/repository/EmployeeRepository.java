@@ -13,6 +13,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     Optional<Employee> findByDocumentNumber(String documentNumber);
 
+    List<Employee> findByDependencyId(Long dependencyId);
+
     List<Employee> findByFirstNameContainingIgnoreCase(String firstName);
 
     List<Employee> findByLastNameContainingIgnoreCase(String lastName);

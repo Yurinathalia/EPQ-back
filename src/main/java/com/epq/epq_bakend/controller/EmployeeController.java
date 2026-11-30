@@ -29,6 +29,11 @@ public class EmployeeController {
         return service.listar();
     }
 
+    @GetMapping("/dependency/{dependencyId}")
+    public List<Employee> listarPorDependencia(@PathVariable Long dependencyId) {
+        return service.listarPorDependencia(dependencyId);
+    }
+
     @PostMapping
     public Employee guardar(@RequestBody Employee employee) {
         return service.guardar(employee);
