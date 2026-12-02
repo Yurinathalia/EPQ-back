@@ -1,19 +1,32 @@
 package com.epq.epq_bakend.service;
 
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.epq.epq_bakend.common.exeption.ApiException;
+import com.epq.epq_bakend.entity.Dependency;
 import com.epq.epq_bakend.entity.Employee;
+import com.epq.epq_bakend.repository.DependencyRepository;
 import com.epq.epq_bakend.repository.EmployeeRepository;
 
 @Service
 public class EmployeeService {
 
-    private final EmployeeRepository repository;
+    private static final Pattern INTERN_OR_STUDENT = Pattern.compile(
+            "\\b(aprendiz(?:es)?|pasantes?|practicantes?|practicas?|estudiantes?)\\b");
 
-    public EmployeeService(EmployeeRepository repository) {
+    private final EmployeeRepository repository;
+    private final DependencyRepository dependencyRepository;
+
+    public EmployeeService(EmployeeRepository repository, DependencyRepository dependencyRepository) {
         this.repository = repository;
+        this.dependencyRepository = dependencyRepository;
     }
 
     public List<Employee> listar() {
@@ -21,10 +34,12 @@ public class EmployeeService {
     }
 
     public List<Employee> listarPorDependencia(Long dependencyId) {
-        return repository.findByDependencyId(dependencyId);
+        return repository.findByDependencyIdAndDeletedFalse(dependencyId);
     }
 
+    @Transactional
     public Employee guardar(Employee employee) {
+        aplicarDependencia(employee);
         return repository.save(employee);
     }
 
@@ -121,14 +136,64 @@ public class EmployeeService {
         employee.setContractType(
                 employeeActualizado.getContractType());
 
+        employee.setEps(
+                employeeActualizado.getEps());
+
         employee.setSalary(
                 employeeActualizado.getSalary());
 
         employee.setAccountNumber(
                 employeeActualizado.getAccountNumber());
 
+        aplicarDependencia(employee);
+
         return repository.save(employee);
 
+    }
+
+    private void aplicarDependencia(Employee employee) {
+        if (employee == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Los datos del empleado son obligatorios.");
+        }
+
+        if (esPasanteOEstudiante(employee)) {
+            Dependency pasantesSena = dependencyRepository.findByParentIdIsNullOrderByNameAsc().stream()
+                    .filter(Dependency::isActive)
+                    .filter(dependency -> normalizar(dependency.getName()).equals("pasantessena"))
+                    .findFirst()
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
+                            "No existe una dependencia activa de Pasantes SENA."));
+            employee.setDependencyId(pasantesSena.getId());
+            return;
+        }
+
+        if (employee.getDependencyId() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Seleccione la dependencia del empleado.");
+        }
+
+        Dependency dependency = dependencyRepository.findById(employee.getDependencyId())
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
+                        "La dependencia seleccionada no existe."));
+        if (!dependency.isActive()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La dependencia seleccionada está inactiva.");
+        }
+    }
+
+    private boolean esPasanteOEstudiante(Employee employee) {
+        String textoLaboral = ((employee.getJobTitle() == null ? "" : employee.getJobTitle()) + " "
+                + (employee.getContractType() == null ? "" : employee.getContractType()));
+        String textoNormalizado = Normalizer.normalize(textoLaboral, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return INTERN_OR_STUDENT.matcher(textoNormalizado).find();
+    }
+
+    private String normalizar(String texto) {
+        if (texto == null) return "";
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
     }
 
 }
