@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.epq.epq_bakend.repository.ActivityRepository;
-import com.epq.epq_bakend.repository.DependencyRepository;
+import com.epq.epq_bakend.repository.DependencyParentRepository;
 import com.epq.epq_bakend.repository.EmployeeAbsenceRepository;
 
 import java.util.Map;
@@ -14,30 +14,43 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class StatisticsService {
     private final JdbcTemplate jdbcTemplate;
-    private final DependencyRepository dependencyRepository;
+    private final DependencyParentRepository dependencyParentRepository;
     private final EmployeeAbsenceRepository absenceRepository;
     private final ActivityRepository activityRepository;
 
     public StatisticsService(JdbcTemplate jdbcTemplate,
-                             DependencyRepository dependencyRepository,
+                             DependencyParentRepository dependencyParentRepository,
                              EmployeeAbsenceRepository absenceRepository,
                              ActivityRepository activityRepository) {
         this.jdbcTemplate = jdbcTemplate;
-        this.dependencyRepository = dependencyRepository;
+        this.dependencyParentRepository = dependencyParentRepository;
         this.absenceRepository = absenceRepository;
         this.activityRepository = activityRepository;
     }
 
     public Overview getOverview() {
-        Long employees = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM employee", Long.class);
+        Long employees = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM employee WHERE is_deleted = FALSE", Long.class);
         Long activeEmployees = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM employee WHERE employment_status = 'ACTIVE'", Long.class);
+                "SELECT COUNT(*) FROM employee WHERE is_deleted = FALSE AND employment_status = 'ACTIVE'",
+                Long.class);
         return new Overview(
                 employees == null ? 0 : employees,
                 activeEmployees == null ? 0 : activeEmployees,
-                dependencyRepository.count(),
+                dependencyParentRepository.countByActiveTrue(),
+                contarSubdependenciasActivas(),
                 absenceRepository.count(),
                 activityRepository.count());
+    }
+
+    private long contarSubdependenciasActivas() {
+        Long count = jdbcTemplate.queryForObject("""
+                SELECT COUNT(DISTINCT d.id)
+                FROM dependency d
+                INNER JOIN dependency_parent p ON p.id = d.parent_id
+                WHERE d.is_active = TRUE AND p.is_active = TRUE
+                """, Long.class);
+        return count == null ? 0 : count;
     }
 
     public Map<String, Object> getEmployeeCountsByDependency() {
@@ -45,7 +58,7 @@ public class StatisticsService {
                 SELECT d.id AS dependency_id, d.name AS dependency_name,
                        COUNT(e.id) AS employee_count
                 FROM dependency d
-                LEFT JOIN employee e ON e.dependency_id = d.id
+                LEFT JOIN employee e ON e.dependency_id = d.id AND e.is_deleted = FALSE
                 GROUP BY d.id, d.name
                 ORDER BY d.name
                 """, rs -> {
@@ -56,6 +69,6 @@ public class StatisticsService {
     }
 
     public record Overview(long employees, long activeEmployees, long dependencies,
-                           long absences, long activities) { }
+                           long subdependencies, long absences, long activities) { }
 }
 

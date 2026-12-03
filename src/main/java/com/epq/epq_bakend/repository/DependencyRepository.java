@@ -9,6 +9,8 @@ import java.util.List;
 
 @Repository
 public interface DependencyRepository extends JpaRepository<Dependency, Long> {
+    long countByParentIdIsNullAndActiveTrue();
+
     List<Dependency> findByActiveTrueOrderByNameAsc();
 
     List<Dependency> findByParentIdIsNullOrderByNameAsc();

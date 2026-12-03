@@ -15,6 +15,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     List<Employee> findByDependencyId(Long dependencyId);
 
+    List<Employee> findByDependencyIdAndDeletedFalse(Long dependencyId);
+
     List<Employee> findByFirstNameContainingIgnoreCase(String firstName);
 
     List<Employee> findByLastNameContainingIgnoreCase(String lastName);

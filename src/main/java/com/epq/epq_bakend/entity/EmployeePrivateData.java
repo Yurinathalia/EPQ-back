@@ -14,7 +14,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 /**
- * Datos sensibles del empleado: contrato, salario y cuenta bancaria.
+ * Datos sensibles del empleado: EPS, contrato, salario y cuenta bancaria.
  *
  * Viven en su propia tabla (employee_private_data) para que no se expongan
  * en las consultas normales de employee. La relación es 1 a 1 con Employee.
@@ -33,6 +33,9 @@ public class EmployeePrivateData {
 
     @Column(name = "contract_type", length = 120)
     private String contractType;
+
+    @Column(name = "eps", length = 120)
+    private String eps;
 
     @Column(name = "salary", precision = 14, scale = 2)
     private BigDecimal salary;
@@ -78,6 +81,14 @@ public class EmployeePrivateData {
 
     public void setContractType(String contractType) {
         this.contractType = contractType;
+    }
+
+    public String getEps() {
+        return eps;
+    }
+
+    public void setEps(String eps) {
+        this.eps = eps;
     }
 
     public BigDecimal getSalary() {

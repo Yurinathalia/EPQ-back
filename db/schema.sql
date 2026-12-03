@@ -241,6 +241,7 @@ CREATE TABLE `employee_private_data` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `employee_id` bigint unsigned NOT NULL,
   `contract_type` varchar(120) DEFAULT NULL,
+  `eps` varchar(120) DEFAULT NULL,
   `salary` decimal(14,2) DEFAULT NULL,
   `bank_name` varchar(120) DEFAULT NULL,
   `bank_account_type` varchar(50) DEFAULT NULL,

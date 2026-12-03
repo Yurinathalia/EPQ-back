@@ -267,6 +267,17 @@ public class Employee {
         datosPrivados().setContractType(contractType);
     }
 
+    public String getEps() {
+        return privateData == null ? null : privateData.getEps();
+    }
+
+    public void setEps(String eps) {
+        if (privateData == null && eps == null) {
+            return;
+        }
+        datosPrivados().setEps(eps);
+    }
+
     public BigDecimal getSalary() {
         return privateData == null ? null : privateData.getSalary();
     }
