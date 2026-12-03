@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.epq.epq_bakend.entity.Activity;
 import com.epq.epq_bakend.repository.ActivityRepository;
+import com.epq.epq_bakend.websocket.NotificationEvents;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,9 +14,11 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class ActivityService {
     private final ActivityRepository activityRepository;
+    private final NotificationEvents notificationEvents;
 
-    public ActivityService(ActivityRepository activityRepository) {
+    public ActivityService(ActivityRepository activityRepository, NotificationEvents notificationEvents) {
         this.activityRepository = activityRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     public List<Activity> findAll() { return activityRepository.findAll(); }
@@ -54,9 +57,14 @@ public class ActivityService {
                 && activity.getEndAt().isBefore(activity.getStartAt())) {
             throw new IllegalArgumentException("La fecha final no puede ser anterior a la inicial.");
         }
-        return activityRepository.save(activity);
+        Activity guardada = activityRepository.save(activity);
+        notificationEvents.publicar("activity");
+        return guardada;
     }
 
     @Transactional
-    public void delete(Long id) { activityRepository.delete(findById(id)); }
+    public void delete(Long id) {
+        activityRepository.delete(findById(id));
+        notificationEvents.publicar("activity");
+    }
 }

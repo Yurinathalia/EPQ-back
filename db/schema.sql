@@ -307,6 +307,25 @@ CREATE TABLE `employee_dependency_history` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
+-- notification_state
+-- Estado por usuario de la campanita (leida / descartada). Las notificaciones
+-- se derivan de activity, employee_absence y cumpleanos, no se almacenan.
+-- ----------------------------------------------------------------------------
+CREATE TABLE `notification_state` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `notification_key` varchar(190) NOT NULL,
+  `read_at` datetime DEFAULT NULL,
+  `dismissed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_notification_state_user_key` (`user_id`,`notification_key`),
+  KEY `idx_notification_state_dismissed` (`dismissed_at`),
+  CONSTRAINT `fk_notification_state_user` FOREIGN KEY (`user_id`) REFERENCES `app_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ----------------------------------------------------------------------------
 -- password_reset_token
 -- ----------------------------------------------------------------------------
 CREATE TABLE `password_reset_token` (

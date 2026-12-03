@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.epq.epq_bakend.entity.EmployeeAbsence;
 import com.epq.epq_bakend.repository.EmployeeAbsenceRepository;
+import com.epq.epq_bakend.websocket.NotificationEvents;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -14,9 +15,13 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class EmployeeAbsenceService {
     private final EmployeeAbsenceRepository absenceRepository;
+    private final NotificationEvents notificationEvents;
 
-    public EmployeeAbsenceService(EmployeeAbsenceRepository absenceRepository) {
+    public EmployeeAbsenceService(
+            EmployeeAbsenceRepository absenceRepository,
+            NotificationEvents notificationEvents) {
         this.absenceRepository = absenceRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     public List<EmployeeAbsence> findAll() { return absenceRepository.findAll(); }
@@ -48,10 +53,15 @@ public class EmployeeAbsenceService {
         if (absence.getEndDate().isBefore(absence.getStartDate())) {
             throw new IllegalArgumentException("La fecha final no puede ser anterior a la inicial.");
         }
-        return absenceRepository.save(absence);
+        EmployeeAbsence guardada = absenceRepository.save(absence);
+        notificationEvents.publicar("absence");
+        return guardada;
     }
 
     @Transactional
-    public void delete(Long id) { absenceRepository.delete(findById(id)); }
+    public void delete(Long id) {
+        absenceRepository.delete(findById(id));
+        notificationEvents.publicar("absence");
+    }
 }
 

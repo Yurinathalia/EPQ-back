@@ -1,6 +1,5 @@
-# Credenciales LOCALES. Este archivo no se sube a git. 
-Cambia el nombre de este archivo, sin el example y ya funcionara
-"application-local.properties" 
-
+# Credenciales LOCALES. Este archivo NO se sube a git.
+# Copialo como application-local.properties en esta misma carpeta
+# y cambia TU_CONTRASENA por tu contraseña real de MySQL.
 spring.datasource.username=root
 spring.datasource.password=TU_CONTRASEÑA_AQUI
