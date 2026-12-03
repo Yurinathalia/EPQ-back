@@ -4,7 +4,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.epq.epq_bakend.entity.Dependency;
+import com.epq.epq_bakend.entity.DependencyParent;
 import com.epq.epq_bakend.repository.DependencyRepository;
+import com.epq.epq_bakend.repository.DependencyParentRepository;
 
 import java.util.List;
 
@@ -12,9 +14,13 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class DependencyService {
     private final DependencyRepository dependencyRepository;
+    private final DependencyParentRepository dependencyParentRepository;
 
-    public DependencyService(DependencyRepository dependencyRepository) {
+    public DependencyService(
+            DependencyRepository dependencyRepository,
+            DependencyParentRepository dependencyParentRepository) {
         this.dependencyRepository = dependencyRepository;
+        this.dependencyParentRepository = dependencyParentRepository;
     }
 
     public List<Dependency> findAll() {
@@ -25,8 +31,8 @@ public class DependencyService {
         return dependencyRepository.findByActiveTrueOrderByNameAsc();
     }
 
-    public List<Dependency> findRoots() {
-        return dependencyRepository.findByParentIdIsNullOrderByNameAsc();
+    public List<DependencyParent> findRoots() {
+        return dependencyParentRepository.findAllByOrderByNameAsc();
     }
 
     public List<Dependency> findChildren(Long parentId) {
