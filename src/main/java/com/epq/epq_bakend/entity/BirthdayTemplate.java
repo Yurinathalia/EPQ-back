@@ -29,6 +29,9 @@ public class BirthdayTemplate {
     @Column(name = "is_active")
     private Boolean active = Boolean.TRUE;
 
+    @Column(name = "is_default")
+    private Boolean isDefault = Boolean.FALSE;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -68,13 +71,20 @@ public class BirthdayTemplate {
         this.active = active;
     }
 
+    public Boolean getIsDefault() {
+        return isDefault;
+    }
+
+    public void setIsDefault(Boolean isDefault) {
+        this.isDefault = isDefault;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setId(Long id2) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'setId'");
+    public void setId(Long id) {
+    this.id = id;
     }
 
 }
