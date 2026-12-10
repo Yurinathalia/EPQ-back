@@ -122,18 +122,18 @@ public class BirthdayMailService {
         String name = String.valueOf(e.getOrDefault("full_name", "empleado/a"));
         String firstName = String.valueOf(e.getOrDefault("first_name", name));
         String dep = String.valueOf(e.getOrDefault("dependency_name", "EPQ"));
-        String subject = "Feliz cumpleaños, " + name;
+        String subject = "Feliz cumpleaÃ±os, " + name;
         String body = render(template, name, firstName, dep);
 
         if (!force && logRepo.existsByEmployeeIdAndBirthdayYearAndChannelAndStatus(employeeId, year, channel, "SENT")) {
-            return result(employeeId, name, to, "SKIPPED", "Ya enviado este año");
+            return result(employeeId, name, to, "SKIPPED", "Ya enviado este aÃ±o");
         }
         if (to == null || to.isBlank()) {
             saveLog(employeeId, template, body, channel, "SKIPPED", "Sin correo", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Sin correo");
         }
         if (!mailEnabled || mailFrom == null || mailFrom.isBlank()) {
-            saveLog(employeeId, template, body, channel, "SKIPPED", "Correo no configurado (se guardó el intento)", userId, year);
+            saveLog(employeeId, template, body, channel, "SKIPPED", "Correo no configurado (se guardÃ³ el intento)", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Correo no configurado");
         }
         try {
@@ -158,7 +158,13 @@ public class BirthdayMailService {
         return jdbc.queryForList("""
             SELECT e.id, e.document_number, e.first_name, e.last_name, e.second_last_name,
                    e.full_name, e.birth_date, e.personal_email, e.institutional_email, e.phone,
-                   d.name AS dependency_name
+                   d.name AS dependency_name,
+                   EXISTS(
+                     SELECT 1 FROM birthday_notification_log l
+                     WHERE l.employee_id = e.id
+                       AND l.birthday_year = YEAR(CURDATE())
+                       AND l.status = 'SENT'
+                   ) AS notification_sent
             FROM employee e
             LEFT JOIN dependency d ON d.id = e.dependency_id
             WHERE e.birth_date IS NOT NULL AND e.employment_status = 'ACTIVE'
@@ -182,30 +188,52 @@ public class BirthdayMailService {
                      .replace("{{dependencia}}", dep == null ? "EPQ" : dep);
     }
 
-    private String defaultEpqMessage(String fullName, String firstName, String dependencyName) {
+        private String defaultEpqMessage(String fullName, String firstName, String dependencyName) {
         String who = (fullName != null && !fullName.isBlank()) ? fullName : firstName;
         String dep = (dependencyName != null && !dependencyName.isBlank()) ? dependencyName : "la empresa";
-        return "Desde Empresas Públicas del Quindío te deseamos un feliz cumpleaños, " + who + ". "
-                + "Gracias por la labor que haces en " + dep + " todos los días y por el esfuerzo que aportas para hacer crecer nuestra empresa.";
+        return "Desde Empresas PÃºblicas del QuindÃ­o te deseamos un feliz cumpleaÃ±os, " + who + ". "
+                + "Gracias por la labor que haces en " + dep + " todos los dÃ­as y por el esfuerzo que aportas para hacer crecer nuestra empresa.";
     }
 
     private String htmlBody(String bossMessage, BirthdayTemplate t, String fullName, String firstName, String dependencyName) {
-        String img = (t != null && t.getImageUrl() != null && !t.getImageUrl().isBlank())
-                ? "<div style='margin-bottom:16px'><img src='" + escapeAttr(t.getImageUrl()) + "' alt='Feliz cumpleaños' style='max-width:100%;border-radius:14px;display:block'/></div>"
-                : "";
-        String main = "<p style='font-size:17px;line-height:1.7;color:#334155;white-space:pre-line;margin:0 0 14px 0'>"
-                + escape(defaultEpqMessage(fullName, firstName, dependencyName)) + "</p>";
+        String imageUrl = (t != null && t.getImageUrl() != null && !t.getImageUrl().isBlank()) ? t.getImageUrl().trim() : "";
+        String img = "";
+        if (!imageUrl.isEmpty()) {
+            String src = escapeAttr(imageUrl);
+            img = "<div style='margin:0 0 16px 0;'>"
+                    + "<img src='" + src + "' alt='Feliz cumplea&ntilde;os' width='560' "
+                    + "style='width:100%;max-width:560px;height:auto;border-radius:12px;display:block;border:0;' />"
+                    + "</div>";
+            // Si es URL normal (no data:), dejamos enlace de respaldo por si el cliente de correo bloquea la imagen.
+            if (!imageUrl.startsWith("data:image")) {
+                img += "<p style='margin:0 0 14px 0;font-size:12px;color:#6b7280;'>Si no ves la imagen, "
+                        + "<a href='" + src + "' style='color:#b45309;'>&aacute;brela aqu&iacute;</a>.</p>";
+            }
+        }
+        String main = "<p style='margin:0 0 14px 0;font-size:16px;line-height:1.7;color:#334155;white-space:pre-line;'>"
+                + htmlSafe(defaultEpqMessage(fullName, firstName, dependencyName)) + "</p>";
         String boss = (bossMessage != null && !bossMessage.isBlank())
-                ? "<div style='margin-top:14px;padding:14px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;'>"
-                  + "<p style='margin:0;font-size:15px;line-height:1.7;color:#7c2d12;white-space:pre-line'>"
-                  + escape(bossMessage) + "</p></div>"
+                ? "<div style='margin-top:14px;padding:14px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;'>"
+                  + "<p style='margin:0;font-size:15px;line-height:1.7;color:#7c2d12;white-space:pre-line;'>"
+                  + htmlSafe(bossMessage) + "</p></div>"
                 : "";
-        return "<div style='font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:24px;background:#ffffff'>"
-                + "<div style='padding:20px;border:1px solid #fde68a;border-radius:18px;background:linear-gradient(180deg,#fffaf5,#ffffff)'>"
-                + "<h2 style='margin:0 0 12px 0;color:#c2410c;font-size:26px'>¡Feliz cumpleaños!</h2>"
-                + img + main + boss
-                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px'>Con aprecio,<br><strong>Empresas Públicas del Quindío (EPQ)</strong></p>"
-                + "</div></div>";
+        return "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'/>"
+                + "<meta name='viewport' content='width=device-width, initial-scale=1.0'/>"
+                + "</head>"
+                + "<body style='margin:0;padding:0;background-color:#f8fafc;'>"
+                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='background-color:#f8fafc;'>"
+                + "<tr><td align='center' style='padding:20px 12px;'>"
+                + "<table role='presentation' width='600' cellspacing='0' cellpadding='0' border='0' style='width:100%;max-width:600px;background:#ffffff;border:1px solid #fde68a;border-radius:16px;'>"
+                + "<tr><td style='padding:24px;font-family:Arial,Helvetica,sans-serif;'>"
+                + "<p style='margin:0 0 10px 0;font-size:28px;line-height:1.2;color:#c2410c;font-weight:bold;'>"
+                + "&#161;Feliz&nbsp;cumplea&#241;os!</p>"
+                + img
+                + main
+                + boss
+                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P&uacute;blicas del Quind&iacute;o (EPQ)</strong></p>"
+                + "</td></tr></table>"
+                + "</td></tr></table>"
+                + "</body></html>";
     }
 
     public Map<String, Object> previewForEmployee(Long employeeId, Long templateId) {
@@ -219,7 +247,7 @@ public class BirthdayMailService {
         out.put("employeeId", employeeId);
         out.put("name", name);
         out.put("email", resolveEmail(emp));
-        out.put("subject", "Feliz cumpleaños, " + name);
+        out.put("subject", "Feliz cumpleaÃ±os, " + name);
         out.put("defaultMessage", defaultEpqMessage(name, firstName, dep));
         out.put("bossMessage", boss);
         out.put("templateId", template.getId());
@@ -238,15 +266,24 @@ public class BirthdayMailService {
 
     @Transactional
     public Map<String, Object> queueManualSend(Long employeeId, Long templateId, Long userId) {
+        var settings = birthdayService.getOrCreateSettings();
+        if ("AUTO".equalsIgnoreCase(settings.getSendMode())) {
+            throw new IllegalArgumentException("El envÃ­o estÃ\u00a1 en modo automÃ\u00a1tico. No se puede enviar manualmente.");
+        }
         Map<String, Object> emp = findEmployee(employeeId);
         BirthdayTemplate template = templateId != null ? birthdayService.findTemplateById(templateId) : birthdayService.pickTemplateForSend();
         Long empId = ((Number) emp.get("id")).longValue();
+        int year = LocalDate.now().getYear();
+        if (logRepo.existsByEmployeeIdAndBirthdayYearAndStatus(empId, year, "SENT")
+                || logRepo.existsByEmployeeIdAndBirthdayYearAndStatus(empId, year, "PENDING")) {
+            throw new IllegalArgumentException("La felicitaciÃ³n de este empleado ya fue enviada o estÃ\u00a1 en proceso.");
+        }
         String to = resolveEmail(emp);
         String name = String.valueOf(emp.getOrDefault("full_name", "empleado/a"));
         String firstName = String.valueOf(emp.getOrDefault("first_name", name));
         String dep = String.valueOf(emp.getOrDefault("dependency_name", "EPQ"));
         String boss = render(template, name, firstName, dep);
-        String subject = "Feliz cumpleaños, " + name;
+        String subject = "Feliz cumpleaÃ±os, " + name;
 
         if (to == null || to.isBlank()) {
             saveLog(empId, template, boss, "EMAIL_MANUAL", "SKIPPED", "Sin correo", userId, LocalDate.now().getYear());
@@ -290,11 +327,31 @@ public class BirthdayMailService {
         if (!"PENDING".equals(log.getStatus())) return; // cancelado o ya enviado
         try {
             var msg = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(msg, "UTF-8");
+            boolean hasInlineImage = html != null && html.contains("src='data:image");
+            var helper = new MimeMessageHelper(msg, hasInlineImage, "UTF-8");
             helper.setFrom(mailFrom);
             helper.setTo(to);
             helper.setSubject(subject);
-            helper.setText(html, true);
+
+            String finalHtml = html == null ? "" : html;
+            if (hasInlineImage) {
+                // Gmail no renderiza data: URLs; se convierte a adjunto inline (CID).
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("src='(data:image/([a-zA-Z0-9.+-]+);base64,([^']+))'").matcher(finalHtml);
+                if (m.find()) {
+                    String dataUrl = m.group(1);
+                    String subtype = m.group(2);
+                    String base64 = m.group(3);
+                    byte[] bytes = java.util.Base64.getDecoder().decode(base64);
+                    finalHtml = finalHtml.replace(dataUrl, "cid:birthdayImage");
+                    helper.setText(finalHtml, true);
+                    helper.addInline("birthdayImage", new org.springframework.core.io.ByteArrayResource(bytes), "image/" + subtype);
+                } else {
+                    helper.setText(finalHtml, true);
+                }
+            } else {
+                helper.setText(finalHtml, true);
+            }
+
             mailSender.send(msg);
             log.setStatus("SENT");
             log.setErrorMessage(null);
@@ -350,4 +407,14 @@ public class BirthdayMailService {
     private String asString(Object v) { return v == null ? null : String.valueOf(v); }
     private String escape(String s) { return s == null ? "" : s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;"); }
     private String escapeAttr(String s) { return escape(s).replace("\"","&quot;").replace("'","&#39;"); }
+
+    private String htmlSafe(String s) {
+        return escape(s)
+            .replace("\u00e1","&aacute;").replace("\u00e9","&eacute;").replace("\u00ed","&iacute;")
+            .replace("\u00f3","&oacute;").replace("\u00fa","&uacute;").replace("\u00f1","&ntilde;")
+            .replace("\u00c1","&Aacute;").replace("\u00c9","&Eacute;").replace("\u00cd","&Iacute;")
+            .replace("\u00d3","&Oacute;").replace("\u00da","&Uacute;").replace("\u00d1","&Ntilde;")
+            .replace("\u00fc","&uuml;").replace("\u00dc","&Uuml;")
+            .replace("\u00a1","&iexcl;").replace("\u00bf","&iquest;");
+    }
 }

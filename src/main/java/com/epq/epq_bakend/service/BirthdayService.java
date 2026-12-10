@@ -166,7 +166,13 @@ public class BirthdayService {
         return jdbcTemplate.queryForList("""
                 SELECT e.id, e.document_number, e.first_name, e.last_name,
                        e.second_last_name, e.full_name, e.birth_date,
-                       d.name AS dependency_name
+                       d.name AS dependency_name,
+                       EXISTS(
+                         SELECT 1 FROM birthday_notification_log l
+                         WHERE l.employee_id = e.id
+                           AND l.birthday_year = YEAR(CURDATE())
+                           AND l.status = 'SENT'
+                       ) AS notification_sent
                 FROM employee e
                 LEFT JOIN dependency d ON d.id = e.dependency_id
                 WHERE e.birth_date IS NOT NULL

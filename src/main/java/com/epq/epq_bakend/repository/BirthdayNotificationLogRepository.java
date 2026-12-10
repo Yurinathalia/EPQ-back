@@ -8,5 +8,8 @@ public interface BirthdayNotificationLogRepository extends JpaRepository<Birthda
      boolean existsByEmployeeIdAndBirthdayYearAndChannelAndStatus(
             Long employeeId, Integer birthdayYear, String channel, String status);
 
+     boolean existsByEmployeeIdAndBirthdayYearAndStatus(
+            Long employeeId, Integer birthdayYear, String status);
+
     List<BirthdayNotificationLog> findTop100ByOrderByCreatedAtDesc();
 }
