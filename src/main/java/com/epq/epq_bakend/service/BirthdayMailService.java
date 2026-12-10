@@ -122,7 +122,7 @@ public class BirthdayMailService {
         String name = String.valueOf(e.getOrDefault("full_name", "empleado/a"));
         String firstName = String.valueOf(e.getOrDefault("first_name", name));
         String dep = String.valueOf(e.getOrDefault("dependency_name", "EPQ"));
-        String subject = "Feliz cumpleaÃ±os, " + name;
+        String subject = "Feliz cumplea\u00f1os, " + name;
         String body = render(template, name, firstName, dep);
 
         if (!force && logRepo.existsByEmployeeIdAndBirthdayYearAndChannelAndStatus(employeeId, year, channel, "SENT")) {
@@ -191,8 +191,8 @@ public class BirthdayMailService {
         private String defaultEpqMessage(String fullName, String firstName, String dependencyName) {
         String who = (fullName != null && !fullName.isBlank()) ? fullName : firstName;
         String dep = (dependencyName != null && !dependencyName.isBlank()) ? dependencyName : "la empresa";
-        return "Desde Empresas PÃºblicas del QuindÃ­o te deseamos un feliz cumpleaÃ±os, " + who + ". "
-                + "Gracias por la labor que haces en " + dep + " todos los dÃ­as y por el esfuerzo que aportas para hacer crecer nuestra empresa.";
+        return "Desde Empresas P\u00fablicas del Quind\u00edo te deseamos un feliz cumplea\u00f1os, " + who + ". "
+                + "Gracias por la labor que haces en " + dep + " todos los d\u00edas y por el esfuerzo que aportas para hacer crecer nuestra empresa.";
     }
 
     private String htmlBody(String bossMessage, BirthdayTemplate t, String fullName, String firstName, String dependencyName) {
@@ -201,7 +201,7 @@ public class BirthdayMailService {
         if (!imageUrl.isEmpty()) {
             String src = escapeAttr(imageUrl);
             img = "<div style='margin:0 0 16px 0;'>"
-                    + "<img src='" + src + "' alt='Feliz cumplea&ntilde;os' width='560' "
+                    + "<img src='" + src + "' alt='Feliz cumplea\u00f1os' width='560' "
                     + "style='width:100%;max-width:560px;height:auto;border-radius:12px;display:block;border:0;' />"
                     + "</div>";
             // Si es URL normal (no data:), dejamos enlace de respaldo por si el cliente de correo bloquea la imagen.
@@ -230,7 +230,7 @@ public class BirthdayMailService {
                 + img
                 + main
                 + boss
-                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P&uacute;blicas del Quind&iacute;o (EPQ)</strong></p>"
+                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P\u00fablicas del Quind\u00edo (EPQ)</strong></p>"
                 + "</td></tr></table>"
                 + "</td></tr></table>"
                 + "</body></html>";
@@ -247,7 +247,7 @@ public class BirthdayMailService {
         out.put("employeeId", employeeId);
         out.put("name", name);
         out.put("email", resolveEmail(emp));
-        out.put("subject", "Feliz cumpleaÃ±os, " + name);
+        out.put("subject", "Feliz cumplea\u00f1os, " + name);
         out.put("defaultMessage", defaultEpqMessage(name, firstName, dep));
         out.put("bossMessage", boss);
         out.put("templateId", template.getId());
@@ -283,7 +283,7 @@ public class BirthdayMailService {
         String firstName = String.valueOf(emp.getOrDefault("first_name", name));
         String dep = String.valueOf(emp.getOrDefault("dependency_name", "EPQ"));
         String boss = render(template, name, firstName, dep);
-        String subject = "Feliz cumpleaÃ±os, " + name;
+        String subject = "Feliz cumplea\u00f1os, " + name;
 
         if (to == null || to.isBlank()) {
             saveLog(empId, template, boss, "EMAIL_MANUAL", "SKIPPED", "Sin correo", userId, LocalDate.now().getYear());
