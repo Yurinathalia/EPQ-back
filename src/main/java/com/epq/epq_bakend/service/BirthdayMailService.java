@@ -225,7 +225,7 @@ public class BirthdayMailService {
                 + "<tr><td align='center' style='padding:20px 12px;'>"
                 + "<table role='presentation' width='600' cellspacing='0' cellpadding='0' border='0' style='width:100%;max-width:600px;background:#ffffff;border:1px solid #fde68a;border-radius:16px;'>"
                 + "<tr><td style='padding:24px;font-family:Arial,Helvetica,sans-serif;'>"
-                + "<p style='margin:0 0 10px 0;font-size:28px;line-height:1.2;color:#c2410c;font-weight:bold;'>"
+                + "<p style='margin:0 0 10px 0;font-size:28px;line-height:1.2;color:#1d4ed8;font-weight:bold;'>"
                 + "&#161;Feliz&nbsp;cumplea&#241;os!</p>"
                 + img
                 + main
