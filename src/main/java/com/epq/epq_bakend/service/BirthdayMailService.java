@@ -126,14 +126,14 @@ public class BirthdayMailService {
         String body = render(template, name, firstName, dep);
 
         if (!force && logRepo.existsByEmployeeIdAndBirthdayYearAndChannelAndStatus(employeeId, year, channel, "SENT")) {
-            return result(employeeId, name, to, "SKIPPED", "Ya enviado este aÃ±o");
+            return result(employeeId, name, to, "SKIPPED", "Ya enviado este a\u00f1o");
         }
         if (to == null || to.isBlank()) {
             saveLog(employeeId, template, body, channel, "SKIPPED", "Sin correo", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Sin correo");
         }
         if (!mailEnabled || mailFrom == null || mailFrom.isBlank()) {
-            saveLog(employeeId, template, body, channel, "SKIPPED", "Correo no configurado (se guardÃ³ el intento)", userId, year);
+            saveLog(employeeId, template, body, channel, "SKIPPED", "Correo no configurado (se guard\u00f3 el intento)", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Correo no configurado");
         }
         try {
@@ -201,7 +201,7 @@ public class BirthdayMailService {
         if (!imageUrl.isEmpty()) {
             String src = escapeAttr(imageUrl);
             img = "<div style='margin:0 0 16px 0;'>"
-                    + "<img src='" + src + "' alt='Feliz cumplea\u00f1os' width='560' "
+                    + "<img src='" + src + "' alt='Feliz cumplea&ntilde;os' width='560' "
                     + "style='width:100%;max-width:560px;height:auto;border-radius:12px;display:block;border:0;' />"
                     + "</div>";
             // Si es URL normal (no data:), dejamos enlace de respaldo por si el cliente de correo bloquea la imagen.
@@ -230,7 +230,7 @@ public class BirthdayMailService {
                 + img
                 + main
                 + boss
-                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P\u00fablicas del Quind\u00edo (EPQ)</strong></p>"
+                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P&uacute;blicas del Quind&iacute;o (EPQ)</strong></p>"
                 + "</td></tr></table>"
                 + "</td></tr></table>"
                 + "</body></html>";
@@ -268,7 +268,7 @@ public class BirthdayMailService {
     public Map<String, Object> queueManualSend(Long employeeId, Long templateId, Long userId) {
         var settings = birthdayService.getOrCreateSettings();
         if ("AUTO".equalsIgnoreCase(settings.getSendMode())) {
-            throw new IllegalArgumentException("El envÃ­o estÃ\u00a1 en modo automÃ\u00a1tico. No se puede enviar manualmente.");
+            throw new IllegalArgumentException("El env\u00edo est\u00e1 en modo autom\u00e1tico. No se puede enviar manualmente.");
         }
         Map<String, Object> emp = findEmployee(employeeId);
         BirthdayTemplate template = templateId != null ? birthdayService.findTemplateById(templateId) : birthdayService.pickTemplateForSend();
@@ -276,7 +276,7 @@ public class BirthdayMailService {
         int year = LocalDate.now().getYear();
         if (logRepo.existsByEmployeeIdAndBirthdayYearAndStatus(empId, year, "SENT")
                 || logRepo.existsByEmployeeIdAndBirthdayYearAndStatus(empId, year, "PENDING")) {
-            throw new IllegalArgumentException("La felicitaciÃ³n de este empleado ya fue enviada o estÃ\u00a1 en proceso.");
+            throw new IllegalArgumentException("La felicitaci\u00f3n de este empleado ya fue enviada o est\u00e1 en proceso.");
         }
         String to = resolveEmail(emp);
         String name = String.valueOf(emp.getOrDefault("full_name", "empleado/a"));
