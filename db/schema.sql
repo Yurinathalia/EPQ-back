@@ -343,6 +343,21 @@ CREATE TABLE `password_reset_token` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
+-- email_verification_code
+-- ----------------------------------------------------------------------------
+CREATE TABLE `email_verification_code` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `email` varchar(180) NOT NULL,
+  `code_hash` varchar(255) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `last_sent_at` datetime NOT NULL,
+  `verified_at` datetime DEFAULT NULL,
+  `failed_attempts` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_email_verification_code_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ----------------------------------------------------------------------------
 -- user_session
 -- ----------------------------------------------------------------------------
 CREATE TABLE `user_session` (
