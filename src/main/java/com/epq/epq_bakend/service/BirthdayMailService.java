@@ -201,36 +201,58 @@ public class BirthdayMailService {
         if (!imageUrl.isEmpty()) {
             String src = escapeAttr(imageUrl);
             img = "<div style='margin:0 0 16px 0;'>"
-                    + "<img src='" + src + "' alt='Feliz cumplea&ntilde;os' width='560' "
-                    + "style='width:100%;max-width:560px;height:auto;border-radius:12px;display:block;border:0;' />"
+                    + "<img src='" + src + "' alt='Feliz cumplea&ntilde;os' width='100%' "
+                    + "style='width:100%;max-width:552px;height:auto;display:block;border-radius:12px;border:1px solid #e2e8f0;' />"
                     + "</div>";
             // Si es URL normal (no data:), dejamos enlace de respaldo por si el cliente de correo bloquea la imagen.
             if (!imageUrl.startsWith("data:image")) {
-                img += "<p style='margin:0 0 14px 0;font-size:12px;color:#6b7280;'>Si no ves la imagen, "
-                        + "<a href='" + src + "' style='color:#b45309;'>&aacute;brela aqu&iacute;</a>.</p>";
+                img += "<p style='margin:0 0 16px 0;font-size:12px;color:#64748b;'>Si no ves la imagen, "
+                        + "<a href='" + src + "' style='color:#1e3a8a;text-decoration:underline;'>&aacute;brela aqu&iacute;</a>.</p>";
             }
         }
-        String main = "<p style='margin:0 0 14px 0;font-size:16px;line-height:1.7;color:#334155;white-space:pre-line;'>"
-                + htmlSafe(defaultEpqMessage(fullName, firstName, dependencyName)) + "</p>";
+        String greetingName = htmlSafe(firstName == null || firstName.isBlank() ? "empleado/a" : firstName);
+        String main = "<div style='padding:16px 18px;background:#eff6ff;border:1px solid #dbeafe;border-left:4px solid #1e3a8a;border-radius:12px;'>"
+                + "<p style='margin:0;font-size:15px;line-height:1.7;color:#334155;white-space:pre-line;'>"
+                + htmlSafe(defaultEpqMessage(fullName, firstName, dependencyName)) + "</p>"
+                + "</div>";
         String boss = (bossMessage != null && !bossMessage.isBlank())
-                ? "<div style='margin-top:14px;padding:14px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;'>"
-                  + "<p style='margin:0;font-size:15px;line-height:1.7;color:#7c2d12;white-space:pre-line;'>"
+                ? "<div style='margin-top:16px;padding:16px 18px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;'>"
+                  + "<p style='margin:0 0 8px 0;font-size:11px;line-height:1.4;letter-spacing:1px;color:#166534;font-weight:bold;'>UN MENSAJE PARA TI</p>"
+                  + "<p style='margin:0;font-size:15px;line-height:1.7;color:#14532d;white-space:pre-line;'>"
                   + htmlSafe(bossMessage) + "</p></div>"
                 : "";
+        String header = "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0'>"
+                + "<tr><td style='height:6px;line-height:6px;font-size:0;background-color:#1e3a8a;'>&nbsp;</td></tr>"
+                + "</table>"
+                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='background-color:#eff6ff;'>"
+                + "<tr><td align='center' style='padding:26px 24px 24px 24px;border-radius:16px 16px 0 0;font-family:Arial,Helvetica,sans-serif;'>"
+                + "<p style='margin:0 0 10px 0;font-size:11px;line-height:1.4;letter-spacing:2px;color:#1e3a8a;font-weight:bold;'>EMPRESAS P&Uacute;BLICAS DEL QUIND&Iacute;O</p>"
+                + "<p style='margin:0;font-size:30px;line-height:1.2;color:#1e3a8a;font-weight:bold;'>&#161;Feliz&nbsp;cumplea&#241;os!</p>"
+                + "<p style='margin:12px 0 0 0;font-size:15px;line-height:1.5;color:#475569;'>Hoy celebramos tu d&iacute;a, <strong>" + greetingName + "</strong>.</p>"
+                + "</td></tr></table>"
+                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0'>"
+                + "<tr><td style='height:3px;line-height:3px;font-size:0;background-color:#16a34a;'>&nbsp;</td></tr>"
+                + "</table>";
+        String footer = "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='margin-top:22px;'>"
+                + "<tr><td style='padding-top:16px;border-top:1px solid #e2e8f0;font-family:Arial,Helvetica,sans-serif;'>"
+                + "<p style='margin:0;font-size:13px;line-height:1.6;color:#475569;'>Con aprecio,<br/><strong style='color:#1e3a8a;'>Empresas P&uacute;blicas del Quind&iacute;o (EPQ)</strong></p>"
+                + "<p style='margin:8px 0 0 0;font-size:11px;color:#94a3b8;'>Feliz cumplea&ntilde;os, " + greetingName + ".</p>"
+                + "</td></tr></table>";
         return "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'/>"
                 + "<meta name='viewport' content='width=device-width, initial-scale=1.0'/>"
                 + "</head>"
-                + "<body style='margin:0;padding:0;background-color:#f8fafc;'>"
-                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='background-color:#f8fafc;'>"
-                + "<tr><td align='center' style='padding:20px 12px;'>"
-                + "<table role='presentation' width='600' cellspacing='0' cellpadding='0' border='0' style='width:100%;max-width:600px;background:#ffffff;border:1px solid #fde68a;border-radius:16px;'>"
-                + "<tr><td style='padding:24px;font-family:Arial,Helvetica,sans-serif;'>"
-                + "<p style='margin:0 0 10px 0;font-size:28px;line-height:1.2;color:#1d4ed8;font-weight:bold;'>"
-                + "&#161;Feliz&nbsp;cumplea&#241;os!</p>"
+                + "<body style='margin:0;padding:0;background-color:#f1f5f9;'>"
+                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='background-color:#f1f5f9;'>"
+                + "<tr><td align='center' style='padding:24px 12px;'>"
+                + "<table role='presentation' width='600' cellspacing='0' cellpadding='0' border='0' style='width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;'>"
+                + "<tr><td style='border-radius:16px;overflow:hidden;'>"
+                + header
+                + "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0'><tr><td style='padding:24px;font-family:Arial,Helvetica,sans-serif;'>"
                 + img
                 + main
                 + boss
-                + "<p style='margin:18px 0 0 0;color:#64748b;font-size:13px;line-height:1.5;'>Con aprecio,<br/><strong>Empresas P&uacute;blicas del Quind&iacute;o (EPQ)</strong></p>"
+                + footer
+                + "</td></tr></table>"
                 + "</td></tr></table>"
                 + "</td></tr></table>"
                 + "</body></html>";
