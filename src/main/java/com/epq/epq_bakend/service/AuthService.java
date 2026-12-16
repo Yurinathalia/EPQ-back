@@ -97,8 +97,15 @@ public class AuthService {
             verificationCodeRepository.delete(verificacion);
             throw codigoInvalido();
         }
+        System.out.println("Código recibido: [" + codigo + "]");
+        System.out.println("Hash BD: " + verificacion.getCodeHash());
+        System.out.println("Expira: " + verificacion.getExpiresAt());
+        System.out.println("Ahora: " + LocalDateTime.now());
+        System.out.println("Coincide: " +
+                encoder.matches(codigo.trim(), verificacion.getCodeHash()));
+
         if (codigo == null || !codigo.matches("[0-9]{6}")
-                || !encoder.matches(codigo, verificacion.getCodeHash())) {
+                || !encoder.matches(codigo.trim(), verificacion.getCodeHash())) {
             verificacion.setFailedAttempts(verificacion.getFailedAttempts() + 1);
             if (verificacion.getFailedAttempts() >= MAX_INTENTOS_CODIGO) {
                 verificationCodeRepository.delete(verificacion);
@@ -227,8 +234,6 @@ public class AuthService {
         emailService.enviarCodigoVerificacion(
                 email,
                 codigo);
-
-        System.out.println("Código enviado: " + codigo);
     }
 
 }

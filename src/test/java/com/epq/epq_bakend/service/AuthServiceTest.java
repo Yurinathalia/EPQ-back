@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -72,6 +73,19 @@ class AuthServiceTest {
         assertEquals(6, sentCode.getValue().length());
         assertTrue(savedCode.getValue().getExpiresAt().isAfter(LocalDateTime.now()));
         assertEquals(0, savedCode.getValue().getFailedAttempts());
+    }
+
+    @Test
+    void enviarCodigoRechazaCorreoRegistrado() {
+        when(userRepository.existsByEmailIgnoreCase("persona@ejemplo.com")).thenReturn(true);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.enviarCodigoVerificacion(" Persona@Ejemplo.com "));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("Ese correo ya está registrado.", error.getMessage());
+        verifyNoInteractions(verificationCodeRepository);
+        verifyNoInteractions(emailService);
     }
 
     @Test

@@ -1,14 +1,14 @@
 # Credenciales LOCALES. Este archivo NO se sube a git.
 # Copialo como application-local.properties en esta misma carpeta
 # y cambia TU_CONTRASENA por tu contraseña real de MySQL.
+
 spring.datasource.username=root
 spring.datasource.password=root
 
-APP_MAIL_ENABLED=true
-APP_MAIL_FROM=nathaliaocampo2007@gmail.com
+app.mail.enabled=true
+app.mail.from=tu-correo@gmail.com
 
-SPRING_MAIL_HOST=smtp.gmail.com
-SPRING_MAIL_PORT=587
-
-SPRING_MAIL_USERNAME=nathaliaocampo2007@gmail.com
-SPRING_MAIL_PASSWORD=sxqt xkbl sees xice
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=tu-correo@gmail.com
+spring.mail.password=${SPRING_MAIL_PASSWORD:}

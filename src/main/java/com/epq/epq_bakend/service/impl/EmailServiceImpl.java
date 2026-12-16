@@ -19,8 +19,11 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${app.mail.from:}")
+    @Value("${app.mail.from:${spring.mail.username:}}")
     private String remitente;
+
+    @Value("${app.mail.enabled:false}")
+    private boolean correoHabilitado;
 
     public EmailServiceImpl(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -29,7 +32,10 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void enviarCodigoVerificacion(String destino, String codigo) {
 
-System.out.println("REMITENTE = " + remitente);
+        if (!correoHabilitado) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "El servicio de correo está deshabilitado.");
+        }
 
         if (remitente == null || remitente.isBlank()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -46,6 +52,7 @@ System.out.println("REMITENTE = " + remitente);
 
         try {
             mailSender.send(mensaje);
+            log.info("Código de verificación enviado al correo de destino.");
         } catch (MailException ex) {
             log.error("No se pudo enviar el código de verificación por correo.", ex);
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
