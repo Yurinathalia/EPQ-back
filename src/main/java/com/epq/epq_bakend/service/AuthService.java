@@ -14,6 +14,7 @@ import com.epq.epq_bakend.entity.AppUser;
 import com.epq.epq_bakend.entity.VerificationCode;
 import com.epq.epq_bakend.repository.AppUserRepository;
 import com.epq.epq_bakend.repository.VerificationCodeRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -78,9 +79,21 @@ public class AuthService {
         verificacion.setLastSentAt(ahora);
         verificacion.setVerifiedAt(null);
         verificacion.setFailedAttempts(0);
-        verificationCodeRepository.save(verificacion);
 
-        emailService.enviarCodigoVerificacion(email, codigo);
+        try {
+            verificationCodeRepository.saveAndFlush(verificacion);
+        } catch (DataIntegrityViolationException ex) {
+            // Puede ocurrir si dos peticiones llegan al mismo tiempo para el mismo email.
+            throw new ApiException(HttpStatus.CONFLICT, "Ese correo ya tiene un proceso activo. Inténtalo en un momento.");
+        }
+
+        try {
+            emailService.enviarCodigoVerificacion(email, codigo);
+        } catch (ApiException ex) {
+            // Si el envío falla, borramos el registro para que el usuario pueda reintentar.
+            verificationCodeRepository.delete(verificacion);
+            throw ex;
+        }
     }
 
     public void verificarCodigo(String correo, String codigo) {
@@ -117,6 +130,7 @@ public class AuthService {
 
         if (verificacion.getVerifiedAt() == null) {
             verificacion.setVerifiedAt(ahora);
+            verificacion.setExpiresAt(ahora.plusMinutes(MINUTOS_EXPIRACION_CODIGO));
             verificationCodeRepository.save(verificacion);
         }
     }
