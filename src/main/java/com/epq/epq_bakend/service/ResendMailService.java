@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,8 +38,12 @@ public class ResendMailService {
     @Value("${app.mail.enabled:false}")
     private boolean correoHabilitado;
 
-    public ResendMailService(RestClient.Builder builder,
-            @Value("${resend.api.url:https://api.resend.com}") String apiUrl) {
+    @Autowired
+    public ResendMailService(@Value("${resend.api.url:https://api.resend.com}") String apiUrl) {
+        this(RestClient.builder(), apiUrl);
+    }
+
+    ResendMailService(RestClient.Builder builder, String apiUrl) {
         this.restClient = builder.baseUrl(apiUrl).build();
     }
 
