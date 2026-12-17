@@ -5,8 +5,6 @@ import java.time.MonthDay;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.epq.epq_bakend.entity.BirthdayNotificationLog;
@@ -16,19 +14,17 @@ import com.epq.epq_bakend.repository.BirthdayNotificationLogRepository;
 @Service
 public class BirthdayMailService {
     private final JdbcTemplate jdbc;
-    private final JavaMailSender mailSender;
+    private final ResendMailService resendMailService;
     private final BirthdayService birthdayService;
     private final BirthdayNotificationLogRepository logRepo;
     private final java.util.concurrent.ScheduledExecutorService scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
 
-    @Value("${app.mail.enabled:false}") private boolean mailEnabled;
-    @Value("${app.mail.from:}") private String mailFrom;
     @Value("${app.birthday.days-ahead:7}") private int daysAhead;
     @Value("${app.birthday.undo-seconds:20}") private int undoSeconds;
 
-    public BirthdayMailService(JdbcTemplate jdbc, JavaMailSender mailSender,
+    public BirthdayMailService(JdbcTemplate jdbc, ResendMailService resendMailService,
             BirthdayService birthdayService, BirthdayNotificationLogRepository logRepo) {
-        this.jdbc = jdbc; this.mailSender = mailSender;
+        this.jdbc = jdbc; this.resendMailService = resendMailService;
         this.birthdayService = birthdayService; this.logRepo = logRepo;
     }
 
@@ -132,18 +128,12 @@ public class BirthdayMailService {
             saveLog(employeeId, template, body, channel, "SKIPPED", "Sin correo", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Sin correo");
         }
-        if (!mailEnabled || mailFrom == null || mailFrom.isBlank()) {
+        if (!resendMailService.isConfigured()) {
             saveLog(employeeId, template, body, channel, "SKIPPED", "Correo no configurado (se guard\u00f3 el intento)", userId, year);
             return result(employeeId, name, to, "SKIPPED", "Correo no configurado");
         }
         try {
-            var msg = mailSender.createMimeMessage();
-            var helper = new MimeMessageHelper(msg, "UTF-8");
-            helper.setFrom(mailFrom);
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody(body, template, name, firstName, dep), true);
-            mailSender.send(msg);
+            resendMailService.sendHtml(to, subject, htmlBody(body, template, name, firstName, dep), List.of());
             saveLog(employeeId, template, body, channel, "SENT", null, userId, year);
             return result(employeeId, name, to, "SENT", null);
         } catch (Exception ex) {
@@ -311,7 +301,7 @@ public class BirthdayMailService {
             saveLog(empId, template, boss, "EMAIL_MANUAL", "SKIPPED", "Sin correo", userId, LocalDate.now().getYear());
             return result(empId, name, to, "SKIPPED", "Sin correo");
         }
-        if (!mailEnabled || mailFrom == null || mailFrom.isBlank()) {
+        if (!resendMailService.isConfigured()) {
             saveLog(empId, template, boss, "EMAIL_MANUAL", "SKIPPED", "Correo no configurado (se guardo el intento)", userId, LocalDate.now().getYear());
             return result(empId, name, to, "SKIPPED", "Correo no configurado");
         }
@@ -348,33 +338,21 @@ public class BirthdayMailService {
         if (log == null) return;
         if (!"PENDING".equals(log.getStatus())) return; // cancelado o ya enviado
         try {
-            var msg = mailSender.createMimeMessage();
-            boolean hasInlineImage = html != null && html.contains("src='data:image");
-            var helper = new MimeMessageHelper(msg, hasInlineImage, "UTF-8");
-            helper.setFrom(mailFrom);
-            helper.setTo(to);
-            helper.setSubject(subject);
-
             String finalHtml = html == null ? "" : html;
-            if (hasInlineImage) {
-                // Gmail no renderiza data: URLs; se convierte a adjunto inline (CID).
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("src='(data:image/([a-zA-Z0-9.+-]+);base64,([^']+))'").matcher(finalHtml);
-                if (m.find()) {
-                    String dataUrl = m.group(1);
-                    String subtype = m.group(2);
-                    String base64 = m.group(3);
-                    byte[] bytes = java.util.Base64.getDecoder().decode(base64);
-                    finalHtml = finalHtml.replace(dataUrl, "cid:birthdayImage");
-                    helper.setText(finalHtml, true);
-                    helper.addInline("birthdayImage", new org.springframework.core.io.ByteArrayResource(bytes), "image/" + subtype);
-                } else {
-                    helper.setText(finalHtml, true);
-                }
-            } else {
-                helper.setText(finalHtml, true);
+            List<ResendMailService.ResendAttachment> adjuntos = new ArrayList<>();
+            // Gmail no renderiza data: URLs; se convierte a adjunto inline (CID).
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("src='(data:image/([a-zA-Z0-9.+-]+);base64,([^']+))'").matcher(finalHtml);
+            if (m.find()) {
+                String dataUrl = m.group(1);
+                String subtype = m.group(2);
+                String base64 = m.group(3);
+                finalHtml = finalHtml.replace(dataUrl, "cid:birthdayImage");
+                adjuntos.add(new ResendMailService.ResendAttachment(
+                        "birthdayImage." + subtype, base64, "image/" + subtype, "birthdayImage"));
             }
 
-            mailSender.send(msg);
+            resendMailService.sendHtml(to, subject, finalHtml, adjuntos);
             log.setStatus("SENT");
             log.setErrorMessage(null);
             logRepo.save(log);

@@ -40,4 +40,5 @@ db/migrations/
 
 ### credenciales locales ###
 application-local.properties
+.env
 application-local.properties.example
