@@ -81,13 +81,20 @@ public class BirthdayService {
     @Transactional
     public BirthdaySettings getOrCreateSettings() {
         return settingsRepository.findById(1L).orElseGet(() -> {
-            BirthdaySettings s = new BirthdaySettings();
-            s.setId(1L);
-            s.setSendMode("MANUAL");
-            s.setSelectionMode("MANUAL");
-            s.setDefaultTemplateId(null);
-            s.setUpdatedAt(LocalDateTime.now());
-            return settingsRepository.save(s);
+            try {
+                BirthdaySettings s = new BirthdaySettings();
+                s.setId(1L);
+                s.setSendMode("MANUAL");
+                s.setSelectionMode("MANUAL");
+                s.setDefaultTemplateId(null);
+                s.setUpdatedAt(java.time.LocalDateTime.now());
+                return settingsRepository.save(s);
+            } catch (org.springframework.dao.DataIntegrityViolationException |
+                     org.springframework.orm.ObjectOptimisticLockingFailureException e) {
+                // Another thread already created it; just read it.
+                return settingsRepository.findById(1L)
+                        .orElseThrow(() -> new RuntimeException("No se pudo obtener la configuración de cumpleaños."));
+            }
         });
     }
 
